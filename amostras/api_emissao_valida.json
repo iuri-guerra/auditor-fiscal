@@ -1,0 +1,24 @@
+﻿{
+  "ambiente": 2,
+  "emitente": {
+    "cnpj": "11.222.333/0001-81",
+    "razao_social": "EMPRESA FICTICIA DE TESTES LTDA"
+  },
+  "destinatario": {
+    "cpf": "12345678909",
+    "nome": "CONSUMIDOR FICTICIO"
+  },
+  "itens": [
+    {
+      "descricao": "Licença de software (fictícia)",
+      "quantidade": 1,
+      "valor_unitario": 199.9
+    },
+    {
+      "descricao": "Hora de suporte (fictícia)",
+      "quantidade": 2,
+      "valor_unitario": 120.0
+    }
+  ],
+  "valor_total": 439.9
+}

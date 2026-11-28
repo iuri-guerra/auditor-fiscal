@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.00">
+  <infNFSe Id="NFS31062002112223330001810000000000000999000000001">
+    <xLocEmi>Belo Horizonte</xLocEmi>
+    <emit>
+      <CNPJ>11222333000181</CNPJ>
+      <xNome>EMPRESA FICTICIA DE TESTES LTDA</xNome>
+    </emit>
+    <valores>
+      <vLiq>0</vLiq>
+    </valores>
+    <DPS versao="1.00">
+      <infDPS Id="DPS310620021122233300018100001000000000000001">
+        <dhEmi>2026-11-21T09:00:00-03:00</dhEmi>
+        <prest>
+          <CNPJ>11222333000181</CNPJ>
+        </prest>
+        <toma>
+          <CPF>12345678900</CPF>
+          <xNome>TOMADOR PESSOA FISICA FICTICIA</xNome>
+        </toma>
+        <serv>
+          <cServ>
+            <cTribNac>010701</cTribNac>
+            <xDescServ>Consultoria em integracao fiscal (servico ficticio)</xDescServ>
+          </cServ>
+        </serv>
+        <valores>
+          <vServPrest>
+            <vServ>0.00</vServ>
+          </vServPrest>
+        </valores>
+      </infDPS>
+    </DPS>
+  </infNFSe>
+</NFSe>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe31261112ABC34501DE35650010000000881123456780" versao="4.00">
+      <ide>
+        <cUF>31</cUF>
+        <cNF>12345678</cNF>
+        <natOp>VENDA</natOp>
+        <mod>65</mod>
+        <serie>1</serie>
+        <nNF>88</nNF>
+        <dhEmi>2026-11-20T10:30:00-03:00</dhEmi>
+        <tpNF>1</tpNF>
+        <tpEmis>1</tpEmis>
+        <cDV>0</cDV>
+        <tpAmb>2</tpAmb>
+      </ide>
+      <emit>
+        <CNPJ>12ABC34501DE35</CNPJ>
+        <xNome>EMPRESA FICTICIA DE TESTES LTDA</xNome>
+      </emit>
+      <det nItem="1">
+        <prod>
+          <cProd>001</cProd>
+          <xProd>PRODUTO FICTICIO 1</xProd>
+          <NCM>84713012</NCM>
+          <CFOP>5102</CFOP>
+          <uCom>UN</uCom>
+          <qCom>3.0000</qCom>
+          <vUnCom>12.50</vUnCom>
+          <vProd>37.50</vProd>
+          <indTot>1</indTot>
+        </prod>
+      </det>
+      <total>
+        <ICMSTot>
+          <vProd>37.50</vProd>
+          <vNF>37.50</vNF>
+        </ICMSTot>
+      </total>
+    </infNFe>
+  </NFe>
+  <protNFe versao="4.00">
+    <infProt>
+      <tpAmb>2</tpAmb>
+      <chNFe>31261112ABC34501DE35650010000000881123456780</chNFe>
+      <cStat>100</cStat>
+      <xMotivo>Autorizado o uso da NF-e</xMotivo>
+    </infProt>
+  </protNFe>
+</nfeProc>

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Relatórios gerados
+relatorio_auditoria.csv
+relatorios/
+
+# NUNCA versionar documentos fiscais reais
+dados_reais/
+xml_clientes/
+
+# IDEs / sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

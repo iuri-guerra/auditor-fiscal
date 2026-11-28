@@ -1,0 +1,24 @@
+{
+  "ambiente": 3,
+  "emitente": {
+    "cnpj": "11.222.333/0001-00",
+    "razao_social": "EMPRESA FICTICIA DE TESTES LTDA"
+  },
+  "itens": [
+    {
+      "descricao": "Produto fictício A",
+      "quantidade": 0,
+      "valor_unitario": 10.0
+    },
+    {
+      "descricao": "Produto fictício B",
+      "quantidade": 1,
+      "valor_unitario": "dez reais"
+    },
+    {
+      "quantidade": 1,
+      "valor_unitario": 5.0
+    }
+  ],
+  "valor_total": 25.0
+}
