@@ -1,6 +1,6 @@
 # Auditor Fiscal: validador de XML e JSON para NF-e, NFC-e e NFS-e
 
-![Testes](https://github.com/SEU-USUARIO/auditor-fiscal/actions/workflows/testes.yml/badge.svg)
+![Testes](https://github.com/iuri-guerra/auditor-fiscal/actions/workflows/testes.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
 
@@ -28,7 +28,7 @@ Nasceu da rotina de suporte técnico em mensageria fiscal. Quando um cliente int
 ##  Como usar
 
 ```bash
-git clone https://github.com/SEU-USUARIO/auditor-fiscal.git
+git clone https://github.com/iuri-guerra/auditor-fiscal.git
 cd auditor-fiscal
 python -m venv .venv
 # Windows: .venv\Scripts\activate   |   Linux/macOS: source .venv/bin/activate
@@ -112,6 +112,6 @@ Esta ferramenta faz uma **triagem**. Ela não substitui a validação contra os 
 ##  Autor
 
 **Iuri Guerra** · Desenvolvedor Python & C# | Integração de APIs, Mensageria Fiscal (NFe/NFSe) & Troubleshooting
-[LinkedIn](https://www.linkedin.com/in/SEU-PERFIL)
+[LinkedIn](https://www.linkedin.com/in/iuri-guerra-a8aaa1231)
 
 Licença [MIT](LICENSE).
