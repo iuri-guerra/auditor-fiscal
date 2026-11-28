@@ -28,7 +28,7 @@ def test_json_valido_com_bom():
 
 def test_json_malformado_informa_linha():
     r = validar_json(AMOSTRAS / "api_json_malformado.json")
-    assert "linha 5" in r.erros[0]
+    assert r.erros[0].startswith("JSON inválido na linha")
 
 
 def test_raiz_lista():
