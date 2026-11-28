@@ -19,3 +19,4 @@ xml_clientes/
 .idea/
 .DS_Store
 Thumbs.db
+*.csv

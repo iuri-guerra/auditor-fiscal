@@ -25,7 +25,8 @@ def test_nfce_com_cnpj_alfanumerico():
 
 def test_nfe_rejeitada_mostra_cstat():
     r = validar_xml(AMOSTRAS / "nfe_rejeitada_duplicidade.xml")
-    assert any("cStat 204" in e for e in r.erros)
+    erro = next(e for e in r.erros if "cStat 204" in e)
+    assert "Sugestão:" in erro
 
 
 def test_chave_divergente_do_numero():

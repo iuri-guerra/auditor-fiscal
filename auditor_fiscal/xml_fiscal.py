@@ -7,12 +7,9 @@ from pathlib import Path
 from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 
+from .cstat import CSTAT_AUTORIZADO, consultar_cstat
 from .documentos import decompor_chave, limpar, validar_chave_acesso, validar_cnpj, validar_cpf
 from .modelos import Resultado
-
-# cStat que indicam NF-e/NFC-e autorizada
-CSTAT_AUTORIZADO = {"100", "150"}
-
 
 # ---------------------------------------------------------------------------
 # Utilitários
@@ -150,8 +147,12 @@ def _validar_nfe(root: ET.Element, erros: list[str]) -> None:
             erros.append("Chave do protocolo (<chNFe>) diferente da chave da nota")
         c_stat = _texto(prot, "cStat")
         if c_stat not in CSTAT_AUTORIZADO:
-            motivo = _texto(prot, "xMotivo") or "sem motivo informado"
-            erros.append(f"Nota não autorizada pela SEFAZ: cStat {c_stat} - {motivo}")
+            info = consultar_cstat(c_stat)
+            motivo = _texto(prot, "xMotivo") or (info.descricao if info else "sem motivo informado")
+            mensagem = f"Nota não autorizada pela SEFAZ: cStat {c_stat} - {motivo}"
+            if info:
+                mensagem += f" >> Sugestão: {info.sugestao}"
+            erros.append(mensagem)
 
 
 def _cruzar_chave(chave: str, campos: dict[str, str | None], doc_emitente: str | None, erros: list[str]) -> None:

@@ -12,7 +12,7 @@ Nasceu da rotina de suporte técnico em mensageria fiscal. Quando um cliente int
 
 | Documento | Validações |
 |---|---|
-| **NF-e / NFC-e** (modelos 55 e 65) | Tags obrigatórias de `ide`, `emit` e totais · CNPJ/CPF do emitente e do destinatário com dígito verificador · **chave de acesso**: DV em módulo 11 e cruzamento com `cUF`, ano/mês de `dhEmi`, CNPJ, modelo, série, número, `tpEmis`, `cNF` e `cDV` · soma dos itens × `vProd` do total · valores com vírgula decimal · `cStat` do protocolo (aponta rejeições como 204 - Duplicidade) |
+| **NF-e / NFC-e** (modelos 55 e 65) | Tags obrigatórias de `ide`, `emit` e totais · CNPJ/CPF do emitente e do destinatário com dígito verificador · **chave de acesso**: DV em módulo 11 e cruzamento com `cUF`, ano/mês de `dhEmi`, CNPJ, modelo, série, número, `tpEmis`, `cNF` e `cDV` · soma dos itens × `vProd` do total · valores com vírgula decimal · `cStat` do protocolo, com **sugestão de correção** para rejeições e denegações |
 | **NFS-e Padrão Nacional** | `nNFSe`, emitente, prestador e tomador, descrição do serviço, `vServ` e `vLiq` |
 | **NFS-e ABRASF** (provedores municipais) | Número, código de verificação, CNPJ/CPF do prestador e do tomador, item da lista de serviço, discriminação, `ValorServicos` |
 | **JSON de API** | JSON bem formado (com linha e coluna do erro) · raiz como objeto · campos obrigatórios · `ambiente` (1/2) · CNPJ/CPF do emitente · itens (quantidade > 0, valores numéricos) · `valor_total` × soma dos itens |
@@ -23,7 +23,7 @@ Nasceu da rotina de suporte técnico em mensageria fiscal. Quando um cliente int
 -  **Leitura segura de XML** com [`defusedxml`](https://pypi.org/project/defusedxml/), que bloqueia ataques XXE e *billion laughs* em arquivos vindos de terceiros.
 -  **Detecção automática do layout** (NF-e, NFC-e, NFS-e Nacional ou ABRASF), ignorando namespaces.
 -  Relatório CSV com `;` e UTF-8 com BOM, que abre direto no Excel em português.
--  40 testes automatizados com `pytest` e CI no GitHub Actions (Python 3.10 a 3.13).
+-  47 testes automatizados com `pytest` e CI no GitHub Actions (Python 3.10 a 3.13).
 
 ##  Como usar
 
@@ -41,12 +41,28 @@ python -m auditor_fiscal amostras
 
 ```
 python -m auditor_fiscal [PASTA] [-o SAIDA.csv] [-r] [--estrito]
+python -m auditor_fiscal --cstat CODIGO
 
   PASTA            pasta com os arquivos .xml/.json (padrão: amostras)
   -o, --saida      caminho do relatório CSV (padrão: relatorio_auditoria.csv)
   -r, --recursivo  inclui as subpastas
   --estrito        encerra com código 1 se algum arquivo tiver erro (útil em CI)
+  --cstat CODIGO   explica um código de status da SEFAZ (ou "todos" para listar)
 ```
+
+### Consulta rápida de cStat
+
+Recebeu uma rejeição e quer saber o que fazer? Consulte direto pelo terminal:
+
+```
+python -m auditor_fiscal --cstat 539
+
+cStat 539 [Rejeição]
+Motivo:   Duplicidade de NF-e com diferença na chave de acesso
+Sugestão: Já existe nota com mesmo número/série e chave diferente (geralmente cNF ou data mudaram no reenvio). Consulte a nota original na SEFAZ antes de emitir de novo.
+```
+
+A mesma sugestão aparece no relatório quando um XML auditado tem protocolo de rejeição. A tabela cobre os códigos mais comuns no suporte (`python -m auditor_fiscal --cstat todos` lista todos) e é um resumo do MOC: o texto oficial pode variar entre versões do manual e UFs.
 
 ### Exemplo de saída
 
@@ -56,7 +72,7 @@ python -m auditor_fiscal [PASTA] [-o SAIDA.csv] [-r] [--estrito]
          - Destinatário: CNPJ '44555666000100' com dígito verificador inválido (esperado 81)
          - Chave de acesso diverge de <nNF>: chave=000001239, XML=1240
 [ERRO] nfe_rejeitada_duplicidade.xml (NFe)
-         - Nota não autorizada pela SEFAZ: cStat 204 - Rejeição: Duplicidade de NF-e
+         - Nota não autorizada pela SEFAZ: cStat 204 - Rejeição: Duplicidade de NF-e >> Sugestão: Já existe nota com essa chave. Consulte a chave na SEFAZ: se estiver autorizada, recupere o protocolo em vez de reenviar.
 [ERRO] nfe_totais_divergentes.xml (NFe)
          - <vNF> não é um número válido: '150,00' (use ponto como separador decimal, ex.: 150.00)
          - Soma dos itens (150.00) diferente de <vProd> do total (140.00)
@@ -79,6 +95,7 @@ auditor-fiscal/
 ├── auditor_fiscal/
 │   ├── cli.py           # linha de comando (argparse)
 │   ├── documentos.py    # CNPJ (numérico e alfanumérico), CPF e chave de acesso
+│   ├── cstat.py         # tabela de cStat da SEFAZ com sugestões de correção
 │   ├── xml_fiscal.py    # NF-e, NFC-e, NFS-e Nacional e ABRASF
 │   ├── json_api.py      # payloads JSON de APIs de emissão
 │   ├── relatorio.py     # varredura da pasta e geração do CSV
@@ -107,7 +124,8 @@ Esta ferramenta faz uma **triagem**. Ela não substitui a validação contra os 
 - [ ] Validação contra os schemas XSD oficiais
 - [ ] Regras configuráveis por provedor municipal (arquivo YAML)
 - [ ] Relatório em HTML/Excel com gráfico de erros mais frequentes
-- [ ] Consulta da tabela de `cStat` com a sugestão de correção para cada rejeição
+- [x] Consulta da tabela de `cStat` com a sugestão de correção para cada rejeição
+- [ ] Tabela de códigos de erro das NFS-e (Padrão Nacional e principais provedores)
 
 ##  Autor
 
