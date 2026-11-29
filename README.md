@@ -34,7 +34,7 @@ Nasceu da rotina de suporte técnico em mensageria fiscal. Quando um cliente int
 Arraste os XMLs/JSONs (ou um `.zip` com o lote) e veja na hora cada erro com a **sugestão de correção**. O app também tem a consulta de `cStat` e o download do relatório CSV.
 
 <!-- Depois de publicar no Streamlit Community Cloud, troque pelo seu link: -->
-**Teste online:** https://SEU-APP.streamlit.app (use apenas arquivos fictícios)
+**Teste online:** https://auditor-fiscal-iuri.streamlit.app/ (use apenas arquivos fictícios)
 
 Para usar com **notas reais**, rode no seu computador. Assim os arquivos nunca saem da sua máquina:
 
