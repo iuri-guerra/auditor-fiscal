@@ -1,0 +1,23 @@
+{
+  "tipoAmbiente": 2,
+  "versaoAplicativo": "SefinNacional_FICTICIO",
+  "dataHoraProcessamento": "2026-11-26T14:03:11-03:00",
+  "idDPS": "DPS310620021122233300018100001000000000000077",
+  "erros": [
+    {
+      "Codigo": "E-FICT-01",
+      "Descricao": "O código de tributação nacional informado não existe.",
+      "Complemento": "cTribNac: 999999"
+    },
+    {
+      "Codigo": "E-FICT-02",
+      "Descricao": "Data de competência posterior à data de emissão da DPS."
+    }
+  ],
+  "alertas": [
+    {
+      "Codigo": "A-FICT-01",
+      "Descricao": "Inscrição municipal do prestador não informada."
+    }
+  ]
+}

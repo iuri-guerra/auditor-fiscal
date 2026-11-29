@@ -1,0 +1,6 @@
+[server]
+# XMLs fiscais são pequenos; 50 MB comporta um .zip com um lote grande
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false

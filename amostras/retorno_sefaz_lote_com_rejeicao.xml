@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<retConsReciNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <tpAmb>2</tpAmb>
+  <verAplic>SVRS_FICTICIO</verAplic>
+  <nRec>311000000000001</nRec>
+  <cStat>104</cStat>
+  <xMotivo>Lote processado</xMotivo>
+  <cUF>31</cUF>
+  <dhRecbto>2026-11-25T09:16:02-03:00</dhRecbto>
+  <protNFe versao="4.00">
+    <infProt>
+      <tpAmb>2</tpAmb>
+      <chNFe>31261111222333000181550010000012341123456781</chNFe>
+      <dhRecbto>2026-11-25T09:16:02-03:00</dhRecbto>
+      <nProt>131000000000001</nProt>
+      <cStat>100</cStat>
+      <xMotivo>Autorizado o uso da NF-e</xMotivo>
+    </infProt>
+  </protNFe>
+  <protNFe versao="4.00">
+    <infProt>
+      <tpAmb>2</tpAmb>
+      <chNFe>31261111222333000181550010000013001123456789</chNFe>
+      <dhRecbto>2026-11-25T09:16:02-03:00</dhRecbto>
+      <cStat>778</cStat>
+      <xMotivo>Rejeição: Informado NCM inexistente [nItem:2]</xMotivo>
+    </infProt>
+  </protNFe>
+</retConsReciNFe>

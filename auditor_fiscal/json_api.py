@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .documentos import validar_cnpj, validar_cpf
 from .modelos import Resultado
+from .retornos import aplicar_retorno, interpretar_retorno_json
 
 CHAVES_OBRIGATORIAS = ("ambiente", "emitente", "itens")
 AMBIENTES_VALIDOS = {1, 2, "1", "2", "producao", "homologacao"}
@@ -88,6 +89,10 @@ def validar_json(caminho: Path) -> Resultado:
         erros.append(f"JSON inválido na linha {e.lineno}, coluna {e.colno}: {e.msg}")
         return resultado
 
+    # Retorno de API (NFS-e Nacional ou um JSON que embrulha o retorno da SEFAZ/prefeitura)?
+    if _avaliar_retorno(dados, resultado):
+        return resultado
+
     if not isinstance(dados, dict):
         erros.append(f"A raiz do JSON deve ser um objeto {{...}}, mas veio {type(dados).__name__}")
         return resultado
@@ -112,3 +117,31 @@ def validar_json(caminho: Path) -> Resultado:
                 erros.append(f"'valor_total' ({informado}) diferente da soma dos itens ({calculado})")
 
     return resultado
+
+
+def _avaliar_retorno(dados, resultado: Resultado) -> bool:
+    """Trata o JSON como retorno se tiver lista de erros/alertas ou XML embutido. Devolve True se tratou."""
+    # import local para evitar import circular (xml_fiscal -> retornos -> ...)
+    from .xml_fiscal import analisar_arvore
+
+    retorno, xmls = interpretar_retorno_json(dados)
+    if retorno is None and not xmls:
+        return False
+
+    if retorno is not None:
+        resultado.documento = retorno.tipo
+        aplicar_retorno(retorno, resultado.erros, resultado.avisos)
+
+    for raiz in xmls:
+        interno = Resultado(arquivo=resultado.arquivo, formato="XML")
+        analisar_arvore(raiz, interno)
+        if interno.documento == "Desconhecido":
+            continue
+        if retorno is None and resultado.documento == "Payload API":
+            resultado.documento = f"{interno.documento} (em JSON)"
+        prefixo = f"XML embutido ({interno.documento}): "
+        resultado.erros.extend(prefixo + e for e in interno.erros)
+        resultado.avisos.extend(prefixo + a for a in interno.avisos)
+    if resultado.documento == "Payload API":
+        resultado.documento = "Retorno (genérico)"
+    return True

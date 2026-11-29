@@ -59,14 +59,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     for r in resultados:
-        print(f"[{r.status:^4}] {r.arquivo} ({r.documento})")
+        print(f"[{r.status:^6}] {r.arquivo} ({r.documento})")
         for erro in r.erros:
-            print(f"         - {erro}")
+            print(f"           - {erro}")
+        for aviso in r.avisos:
+            print(f"           ! {aviso}")
 
     salvar_csv(resultados, Path(args.saida))
 
-    com_erro = sum(1 for r in resultados if r.erros)
-    print(f"\nResumo: {len(resultados)} arquivo(s) | {len(resultados) - com_erro} OK | {com_erro} com erro")
+    com_erro = sum(1 for r in resultados if r.status == "ERRO")
+    com_alerta = sum(1 for r in resultados if r.status == "ALERTA")
+    ok = len(resultados) - com_erro - com_alerta
+    print(f"\nResumo: {len(resultados)} arquivo(s) | {ok} OK | {com_alerta} com alerta | {com_erro} com erro")
     print(f"Relatório salvo em: {args.saida}")
 
     return 1 if args.estrito and com_erro else 0

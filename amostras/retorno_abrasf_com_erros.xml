@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GerarNfseResposta xmlns="http://www.abrasf.org.br/nfse.xsd">
+  <ListaMensagemRetorno>
+    <MensagemRetorno>
+      <Codigo>E999-FICT</Codigo>
+      <Mensagem>CNPJ do tomador inválido.</Mensagem>
+      <Correcao>Informe um CNPJ válido para o tomador do serviço.</Correcao>
+    </MensagemRetorno>
+    <MensagemRetorno>
+      <Codigo>E998-FICT</Codigo>
+      <Mensagem>Item da lista de serviço não permitido para o prestador.</Mensagem>
+    </MensagemRetorno>
+  </ListaMensagemRetorno>
+</GerarNfseResposta>

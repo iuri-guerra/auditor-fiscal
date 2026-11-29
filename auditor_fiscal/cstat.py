@@ -1,5 +1,7 @@
 """Tabela de códigos de status (cStat) da SEFAZ para NF-e/NFC-e, com sugestão de correção.
 
+Inclui as rejeições do IBS/CBS da Reforma Tributária (NT 2025.002-RTC v1.53, out/2026).
+
 As descrições são resumos dos motivos do Manual de Orientação do Contribuinte (MOC).
 O texto oficial exato pode variar entre versões do manual e entre UFs, por isso o
 auditor sempre mostra também o <xMotivo> que veio no próprio XML.
@@ -106,6 +108,46 @@ _TABELA = [
        "Confira o NCM do produto na tabela vigente (8 dígitos)."),
     _c("806", "Rejeição", "Operação com ICMS-ST sem informação do CEST",
        "Informe o CEST no produto sujeito a substituição tributária."),
+
+    # --- Reforma Tributária: IBS/CBS (NT 2025.002-RTC v1.53) -----------------
+    _c("1020", "Rejeição", "CST do IBS/CBS inexistente",
+       "Use um CST da tabela oficial de CST-IBS/CBS (Informe Técnico 2025.002), com 3 dígitos."),
+    _c("1021", "Rejeição", "Grupo gIBSCBS informado para CST que não permite",
+       "Para esse CST (ex.: isenção, imunidade) não envie o grupo de valores gIBSCBS. Confira os indicadores do CST na tabela."),
+    _c("1022", "Rejeição", "Grupo gIBSCBS não informado para CST que exige",
+       "Esse CST exige base de cálculo, alíquotas e valores: preencha o grupo gIBSCBS do item."),
+    _c("1023", "Rejeição", "cClassTrib inexistente",
+       "Use um código da tabela de Classificação Tributária do IBS e da CBS vigente (6 dígitos)."),
+    _c("1024", "Rejeição", "cClassTrib incompatível com o CST",
+       "Os 3 primeiros dígitos do cClassTrib precisam corresponder ao CST informado. Revise o par CST/cClassTrib."),
+    _c("1025", "Rejeição", "cClassTrib não permitido para o modelo de documento",
+       "Esse cClassTrib não é aceito em NF-e/NFC-e. Confira na tabela as colunas de documentos permitidos."),
+    _c("1041", "Rejeição", "Valor do IBS estadual (vIBSUF) difere do calculado",
+       "vIBSUF = vBC x pIBSUF (ou alíquota efetiva, se houver redução) - diferimento - devolução, tolerância de R$ 0,01."),
+    _c("1052", "Rejeição", "Valor do IBS municipal (vIBSMun) difere do calculado",
+       "vIBSMun = vBC x pIBSMun (ou alíquota efetiva) - diferimento - devolução, tolerância de R$ 0,01."),
+    _c("1069", "Rejeição", "Valor da CBS (vCBS) difere do calculado",
+       "vCBS = vBC x pCBS (ou alíquota efetiva) - diferimento - devolução, tolerância de R$ 0,01."),
+    _c("1076", "Rejeição", "Total da base do IBS/CBS (vBCIBSCBS) difere da soma dos itens",
+       "Some o vBC de todos os itens com gIBSCBS e informe em IBSCBSTot/vBCIBSCBS."),
+    _c("1080", "Rejeição", "Total do IBS estadual difere da soma dos itens",
+       "IBSCBSTot/gIBS/gIBSUF/vIBSUF deve ser a soma dos vIBSUF dos itens."),
+    _c("1084", "Rejeição", "Total do IBS municipal difere da soma dos itens",
+       "IBSCBSTot/gIBS/gIBSMun/vIBSMun deve ser a soma dos vIBSMun dos itens."),
+    _c("1085", "Rejeição", "Total do IBS (vIBS) difere da soma dos itens",
+       "IBSCBSTot/gIBS/vIBS deve ser a soma dos vIBS dos itens."),
+    _c("1091", "Rejeição", "Total da CBS difere da soma dos itens",
+       "IBSCBSTot/gCBS/vCBS deve ser a soma dos vCBS dos itens."),
+    _c("1115", "Rejeição", "Grupo IBSCBS não informado",
+       "Regime normal (CRT 3) deve informar IBS/CBS nos itens desde 03/08/2026. Em nov/2026 essa rejeição "
+       "segue adiada em produção, mas a obrigação legal vale. Exceções: devolução e combustíveis monofásicos."),
+    _c("1118", "Rejeição", "Grupo IBSCBSTot informado sem itens com IBS/CBS",
+       "Só envie o total IBSCBSTot quando pelo menos um item tiver o grupo IBSCBS."),
+    _c("1119", "Rejeição", "Grupo IBSCBSTot não informado com itens com IBS/CBS",
+       "Se algum item tem IBSCBS, o total IBSCBSTot é obrigatório."),
+    _c("1150", "Rejeição", "Valor do IBS do item (vIBS) difere do calculado",
+       "vIBS = vIBSUF + vIBSMun (descontando o crédito presumido quando indDeduzCredPres=1)."),
+
     _c("999", "Rejeição", "Erro não catalogado",
        "Erro interno da SEFAZ. Tente novamente mais tarde e, se persistir, consulte o status do serviço."),
 ]

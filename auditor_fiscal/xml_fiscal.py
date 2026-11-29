@@ -10,6 +10,8 @@ from defusedxml.common import DefusedXmlException
 from .cstat import CSTAT_AUTORIZADO, consultar_cstat
 from .documentos import decompor_chave, limpar, validar_chave_acesso, validar_cnpj, validar_cpf
 from .modelos import Resultado
+from .reforma import validar_ibscbs_nfe, validar_ibscbs_nfse
+from .retornos import aplicar_retorno, interpretar_retorno_generico, interpretar_retorno_xml, xmls_embutidos
 
 # ---------------------------------------------------------------------------
 # Utilitários
@@ -250,6 +252,49 @@ _VALIDADORES = {
 }
 
 
+def analisar_arvore(root: ET.Element, resultado: Resultado) -> None:
+    """Audita um XML já carregado: retorno de autorização ou documento fiscal (inclusive embutido)."""
+    _remover_namespaces(root)
+    candidatos = [root] + xmls_embutidos(root)
+
+    # 1) Retorno da SEFAZ ou de prefeitura ABRASF (puro ou dentro de outra embalagem)
+    retorno = interpretar_retorno_xml(candidatos)
+    if retorno is not None:
+        resultado.documento = retorno.tipo
+        aplicar_retorno(retorno, resultado.erros, resultado.avisos)
+        return
+
+    # 2) Documento fiscal: NF-e, NFC-e, NFS-e
+    for candidato in candidatos:
+        layout = identificar_layout(candidato)
+        if layout == "Desconhecido":
+            continue
+        resultado.documento = layout if candidato is root else f"{layout} (embutido)"
+        _VALIDADORES[layout](candidato, resultado.erros)
+        _validar_reforma(layout, candidato, resultado)
+        return
+
+    # 3) Último recurso: lista genérica de erros (<erro><codigo>..</codigo><descricao>..</descricao></erro>)
+    retorno = interpretar_retorno_generico(candidatos)
+    if retorno is not None:
+        resultado.documento = retorno.tipo
+        aplicar_retorno(retorno, resultado.erros, resultado.avisos)
+        return
+
+    resultado.documento = "Desconhecido"
+    resultado.erros.append(f"Layout não reconhecido (tag raiz: <{root.tag}>)")
+
+
+def _validar_reforma(layout: str, root: ET.Element, resultado: Resultado) -> None:
+    """Reforma Tributária (IBS/CBS)."""
+    if layout in ("NFe", "NFCe"):
+        validar_ibscbs_nfe(root.find(".//infNFe"), resultado.erros, resultado.avisos)
+    elif layout == "NFSe Nacional":
+        inf_dps = root.find(".//infDPS")
+        if inf_dps is not None:
+            validar_ibscbs_nfse(inf_dps, resultado.erros, resultado.avisos)
+
+
 def validar_xml(caminho: Path) -> Resultado:
     resultado = Resultado(arquivo=caminho.name, formato="XML")
     try:
@@ -262,12 +307,5 @@ def validar_xml(caminho: Path) -> Resultado:
         resultado.erros.append(f"XML bloqueado por segurança ({type(e).__name__})")
         return resultado
 
-    _remover_namespaces(root)
-    resultado.documento = identificar_layout(root)
-
-    validador = _VALIDADORES.get(resultado.documento)
-    if validador is None:
-        resultado.erros.append(f"Layout não reconhecido (tag raiz: <{root.tag}>)")
-    else:
-        validador(root, resultado.erros)
+    analisar_arvore(root, resultado)
     return resultado

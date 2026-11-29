@@ -1,0 +1,6 @@
+{
+  "status": "rejeitado",
+  "protocoloInterno": "a1b2c3d4-0000-4000-8000-ficticio",
+  "mensagem": "A SEFAZ retornou rejeição. Veja o retorno original.",
+  "retornoOriginalXml": "<retEnviNFe xmlns=\"http://www.portalfiscal.inf.br/nfe\" versao=\"4.00\"><tpAmb>2</tpAmb><verAplic>SVRS_FICTICIO</verAplic><cStat>104</cStat><xMotivo>Lote processado</xMotivo><cUF>31</cUF><dhRecbto>2026-11-27T11:00:00-03:00</dhRecbto><protNFe versao=\"4.00\"><infProt><tpAmb>2</tpAmb><chNFe>31261111222333000181550010000012341123456781</chNFe><dhRecbto>2026-11-27T11:00:00-03:00</dhRecbto><cStat>539</cStat><xMotivo>Rejeição: Duplicidade de NF-e, com diferença na Chave de Acesso</xMotivo></infProt></protNFe></retEnviNFe>"
+}
