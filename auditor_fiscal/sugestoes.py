@@ -218,6 +218,11 @@ def _normalizar(texto: str) -> str:
     return sem_acento.lower()
 
 
+def normalizar_texto(texto: str) -> str:
+    """Texto sem acentos e em minúsculas, para buscas por palavra-chave."""
+    return _normalizar(texto)
+
+
 def sugestao_por_texto(mensagem: str) -> str | None:
     """Sugere uma correção a partir do texto livre de uma mensagem de retorno."""
     texto = _normalizar(mensagem)

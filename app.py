@@ -4,6 +4,7 @@ Rode no seu computador com:
     streamlit run app.py
 """
 
+import hashlib
 import io
 import tempfile
 import zipfile
@@ -13,12 +14,24 @@ import pandas as pd
 import streamlit as st
 
 from auditor_fiscal import __version__
+from auditor_fiscal.comparador import (
+    IRRELEVANTE,
+    NEUTRA,
+    RELEVANTE,
+    ROTULOS_CLASSIFICACAO,
+    comparar,
+    para_csv,
+    para_json,
+    para_markdown,
+)
 from auditor_fiscal.cstat import TABELA_CSTAT, consultar_cstat
+from auditor_fiscal.entrada import ErroEntrada
 from auditor_fiscal.modelos import Resultado
 from auditor_fiscal.relatorio import VALIDADORES, gerar_csv_bytes
 from auditor_fiscal.sugestoes import separar_sugestao
 
 PASTA_AMOSTRAS = Path(__file__).parent / "amostras"
+PASTA_EXEMPLO_COMPARADOR = PASTA_AMOSTRAS / "comparador"
 LIMITE_ARQUIVOS = 500
 LIMITE_BYTES_ARQUIVO = 5 * 1024 * 1024  # 5 MB por XML/JSON
 
@@ -172,6 +185,124 @@ def aba_cstat() -> None:
     st.dataframe(tabela, hide_index=True, width="stretch")
 
 
+# ---------------------------------------------------------------------------
+# Comparar XMLs
+# ---------------------------------------------------------------------------
+
+def _entrada_comparador(rotulo: str, chave: str, ajuda: str) -> bytes | str | None:
+    st.markdown(f"**{rotulo}**")
+    arquivo = st.file_uploader(rotulo, type=["xml", "json"], key=f"arquivo_{chave}",
+                               label_visibility="collapsed", help=ajuda)
+    colado = st.text_area(f"Ou cole o conteúdo ({rotulo.lower()})", key=f"texto_{chave}", height=110,
+                          label_visibility="collapsed", placeholder="Ou cole aqui o XML ou JSON")
+    if arquivo is not None:
+        return arquivo.getvalue()
+    return colado if colado.strip() else None
+
+
+def _assinatura(*conteudos) -> str:
+    """Identifica a combinação de entradas na sessão, sem guardar o conteúdo."""
+    resumo = hashlib.sha256()
+    for conteudo in conteudos:
+        dado = b"" if conteudo is None else (conteudo.encode("utf-8") if isinstance(conteudo, str) else conteudo)
+        resumo.update(hashlib.sha256(dado).digest())
+    return resumo.hexdigest()
+
+
+def aba_comparar() -> None:
+    st.write("Descubra o que mudou entre o XML que funcionava e o que foi rejeitado. Cada diferença vem "
+             "classificada pelo provável impacto fiscal, com o motivo.")
+    st.caption("Aceita NF-e, NFC-e, NFS-e Nacional e NFS-e ABRASF, inclusive dentro de SOAP, JSON ou base64. "
+               "Limite: 10 MB por arquivo e 5 MB de texto colado.")
+
+    usar_exemplo = st.toggle("Usar o exemplo fictício (NF-e rejeitada por NCM inexistente)")
+    if usar_exemplo:
+        antes = (PASTA_EXEMPLO_COMPARADOR / "nfe_antes_autorizada.xml").read_bytes()
+        depois = (PASTA_EXEMPLO_COMPARADOR / "nfe_depois_rejeitada.xml").read_bytes()
+        retorno = (PASTA_EXEMPLO_COMPARADOR / "retorno_rejeicao_ncm.xml").read_bytes()
+        st.caption("Exemplo carregado: NF-e autorizada, a mesma NF-e reemitida e o retorno da rejeição.")
+    else:
+        col_antes, col_depois = st.columns(2)
+        with col_antes:
+            antes = _entrada_comparador("XML que funcionava (antes)", "antes",
+                                        "O XML autorizado, ou a versão anterior do documento.")
+        with col_depois:
+            depois = _entrada_comparador("XML com problema (depois)", "depois",
+                                         "O XML que foi rejeitado, ou a versão nova do documento.")
+        with st.expander("Retorno da rejeição (opcional)"):
+            retorno = _entrada_comparador("Retorno da rejeição", "retorno",
+                                          "Se informar, as diferenças que podem estar ligadas ao erro vão para o topo.")
+
+    pronto = antes is not None and depois is not None
+    if not pronto:
+        st.caption("Envie ou cole os dois XMLs para comparar.")
+    if st.button("Comparar", type="primary", disabled=not pronto):
+        st.session_state["comparacao_pedida"] = _assinatura(antes, depois, retorno)
+    if not pronto or st.session_state.get("comparacao_pedida") != _assinatura(antes, depois, retorno):
+        return
+
+    try:
+        resultado = comparar(antes, depois, retorno)
+    except ErroEntrada as e:
+        st.error(str(e))
+        return
+
+    for aviso in resultado.avisos:
+        st.warning(aviso)
+    contagens = resultado.contagens()
+    if not resultado.diferencas:
+        st.success(resultado.resumo())
+        return
+    st.info(f"{resultado.nome_layout} · {resultado.resumo()}")
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Provavelmente relevantes", contagens[RELEVANTE])
+    c2.metric("Neutras", contagens[NEUTRA])
+    c3.metric("Provavelmente irrelevantes", contagens[IRRELEVANTE])
+    c4.metric("Podem estar ligadas à rejeição", contagens["relacionadas_rejeicao"])
+
+    col_filtro, col_relacao = st.columns([3, 2])
+    rotulos = [ROTULOS_CLASSIFICACAO[c] for c in (RELEVANTE, NEUTRA, IRRELEVANTE)]
+    escolhidas = col_filtro.multiselect("Mostrar", rotulos, default=rotulos)
+    so_relacionadas = col_relacao.checkbox("Só as que podem estar ligadas à rejeição",
+                                           disabled=not contagens["relacionadas_rejeicao"])
+
+    visiveis = [d for d in resultado.diferencas if d.rotulo_classificacao in escolhidas
+                and (d.relacionada_rejeicao or not so_relacionadas)]
+    tabela = pd.DataFrame([{
+        "Relação com a rejeição": "Pode estar ligada" if d.relacionada_rejeicao else "",
+        "Classificação": d.rotulo_classificacao,
+        "Campo": d.campo,
+        "Antes": d.antes,
+        "Depois": d.depois,
+        "Motivo": d.motivo + (f" · {d.motivo_relacao}" if d.relacionada_rejeicao else ""),
+        "Caminho": d.caminho,
+    } for d in visiveis])
+    if tabela.empty:
+        st.caption("Nenhuma diferença com os filtros escolhidos.")
+    else:
+        st.dataframe(tabela, hide_index=True, width="stretch")
+    if contagens["relacionadas_rejeicao"]:
+        st.caption("A ligação com a rejeição é uma estimativa a partir do código e da mensagem do retorno, "
+                   "não uma certeza.")
+
+    for d in visiveis:
+        if d.detalhes:
+            acao = "removido" if d.tipo == "grupo_removido" else "adicionado"
+            with st.expander(f"Ver campos do {d.campo} {acao} ({len(d.detalhes)} campos)"):
+                st.dataframe(pd.DataFrame(d.detalhes, columns=["Caminho", "Valor"]), hide_index=True,
+                             width="stretch")
+
+    st.markdown("**Baixar relatório**")
+    d1, d2, d3 = st.columns(3)
+    d1.download_button("CSV", para_csv(resultado), "comparacao_xml.csv", "text/csv", width="stretch")
+    d2.download_button("JSON", para_json(resultado), "comparacao_xml.json", "application/json", width="stretch")
+    d3.download_button("Markdown", para_markdown(resultado), "comparacao_xml.md", "text/markdown",
+                       width="stretch")
+    st.caption("O relatório contém dados dos XMLs comparados. Para compartilhar num chamado ou post, "
+               "anonimize antes (o anonimizador está em desenvolvimento).")
+
+
 def aba_sobre() -> None:
     st.markdown(f"""
 **Auditor Fiscal v{__version__}** · ferramenta de triagem de XMLs fiscais e payloads JSON.
@@ -209,12 +340,14 @@ st.title("Auditor Fiscal")
 st.caption("Encontre erros em NF-e, NFC-e, NFS-e, retornos da SEFAZ e de prefeituras e payloads JSON, "
            "com sugestão de correção. "
            "Inclui validações de IBS/CBS da Reforma Tributária.")
-st.warning("**Na versão online, use apenas arquivos de teste.** Para notas reais de clientes, "
-           "rode o app no seu computador (`streamlit run app.py`).")
+st.warning("**Na versão online, use apenas arquivos de teste.** Para documentos reais, rode o Auditor no seu "
+           "computador (`streamlit run app.py`).")
 
-aba1, aba2, aba3 = st.tabs(["Auditar arquivos", "Consultar cStat", "Sobre"])
+aba1, aba_comp, aba2, aba3 = st.tabs(["Auditar arquivos", "Comparar XMLs", "Consultar cStat", "Sobre"])
 with aba1:
     aba_auditoria()
+with aba_comp:
+    aba_comparar()
 with aba2:
     aba_cstat()
 with aba3:
