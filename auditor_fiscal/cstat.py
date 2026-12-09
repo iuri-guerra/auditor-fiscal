@@ -161,3 +161,54 @@ def consultar_cstat(codigo: str | int | None) -> InfoCStat | None:
     if codigo is None:
         return None
     return TABELA_CSTAT.get(str(codigo).strip().lstrip("0") or "0")
+
+
+# ---------------------------------------------------------------------------
+# Campos do XML relacionados a cada rejeição (usado pelo comparador de XMLs)
+# ---------------------------------------------------------------------------
+# HEURÍSTICA: indica onde costuma estar a causa, a partir da descrição da regra. Não é uma lista
+# oficial do MOC. Cada item é o nome de uma tag (ou "@atributo"); o comparador marca uma diferença
+# como "pode estar relacionada" quando o caminho dela passa por uma dessas tags.
+
+CAMPOS_POR_CSTAT: dict[str, tuple[str, ...]] = {
+    "204": ("nNF", "serie", "cNF", "dhEmi", "@Id", "chNFe", "cDV"),
+    "539": ("nNF", "serie", "cNF", "dhEmi", "@Id", "chNFe", "cDV"),
+    "207": ("emit",),
+    "208": ("dest",),
+    "209": ("IE",),
+    "210": ("IE", "indIEDest"),
+    "213": ("emit",),
+    "228": ("dhEmi",),
+    "233": ("IE", "indIEDest"),
+    "236": ("@Id", "cDV", "chNFe"),
+    "252": ("tpAmb",),
+    "564": ("vProd", "indTot"),
+    "610": ("total", "vNF"),
+    "694": ("ICMSUFDest",),
+    "778": ("NCM",),
+    "806": ("CEST",),
+    "1020": ("CST",),
+    "1021": ("CST", "gIBSCBS"),
+    "1022": ("CST", "gIBSCBS"),
+    "1023": ("cClassTrib",),
+    "1024": ("CST", "cClassTrib"),
+    "1025": ("cClassTrib",),
+    "1041": ("vBC", "pIBSUF", "vIBSUF", "gRed", "gDif"),
+    "1052": ("vBC", "pIBSMun", "vIBSMun", "gRed", "gDif"),
+    "1069": ("vBC", "pCBS", "vCBS", "gRed", "gDif"),
+    "1076": ("vBCIBSCBS", "vBC"),
+    "1080": ("vIBSUF",),
+    "1084": ("vIBSMun",),
+    "1085": ("vIBS",),
+    "1091": ("vCBS",),
+    "1115": ("IBSCBS",),
+    "1118": ("IBSCBSTot", "IBSCBS"),
+    "1119": ("IBSCBSTot", "IBSCBS"),
+    "1150": ("vIBS", "vIBSUF", "vIBSMun"),
+}
+
+
+def campos_relacionados(codigo: str | int | None) -> tuple[str, ...]:
+    if codigo is None:
+        return ()
+    return CAMPOS_POR_CSTAT.get(str(codigo).strip().lstrip("0") or "0", ())

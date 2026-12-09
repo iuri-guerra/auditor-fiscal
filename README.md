@@ -17,6 +17,7 @@ Nasceu da rotina de suporte técnico em mensageria fiscal. Quando um cliente int
 | **NFS-e Padrão Nacional** | `nNFSe`, emitente, prestador e tomador, descrição do serviço, `vServ` e `vLiq` |
 | **NFS-e ABRASF** (provedores municipais) | Número, código de verificação, CNPJ/CPF do prestador e do tomador, item da lista de serviço, discriminação, `ValorServicos` |
 | **Retornos de autorização** | SEFAZ (`retEnviNFe`, `retConsReciNFe`, `retConsSitNFe`, `retEnvEvento`, `retInutNFe`): cStat de cada nota do lote, ignorando as autorizadas · ABRASF (`ListaMensagemRetorno`, `ListaMensagemRetornoLote` e alertas): código, mensagem, RPS e a **correção indicada pelo provedor** · NFS-e Nacional (JSON da API): erros e alertas com complemento · o retorno é encontrado **mesmo quando vem embrulhado** em SOAP, em JSON de outra API ou em base64 + gzip |
+| **Comparador de XMLs** | Compara o XML que funcionava com o que rejeitou, campo a campo e item a item · ignora namespace, ordem das tags e diferenças só de formatação (`10.0` × `10.00`, mesmo instante em fusos diferentes) · classifica cada diferença como provavelmente relevante, neutra ou provavelmente irrelevante, sempre com o motivo · item ou grupo inteiro adicionado/removido vira uma linha resumida · cruzamento opcional com o retorno da rejeição, marcando o que **pode** estar relacionado · relatório em CSV, JSON ou Markdown |
 | **JSON de API** | JSON bem formado (com linha e coluna do erro) · raiz como objeto · campos obrigatórios · `ambiente` (1/2) · CNPJ/CPF do emitente · itens (quantidade > 0, valores numéricos) · `valor_total` × soma dos itens |
 
 **Destaques técnicos**
@@ -27,7 +28,7 @@ Nasceu da rotina de suporte técnico em mensageria fiscal. Quando um cliente int
 -  **Leitura segura de XML** com [`defusedxml`](https://pypi.org/project/defusedxml/), que bloqueia ataques XXE e *billion laughs* em arquivos vindos de terceiros.
 -  **Detecção automática do layout** (NF-e, NFC-e, NFS-e Nacional ou ABRASF), ignorando namespaces.
 -  Relatório CSV com `;` e UTF-8 com BOM, que abre direto no Excel em português.
--  79 testes automatizados com `pytest` e CI no GitHub Actions (Python 3.10 a 3.13).
+-  145 testes automatizados com `pytest` e CI no GitHub Actions (Python 3.10 a 3.13).
 
 ##  App web
 
@@ -42,6 +43,29 @@ Para usar com **notas reais**, rode no seu computador. Assim os arquivos nunca s
 pip install -r requirements.txt
 streamlit run app.py
 ```
+
+##  Comparador de XMLs
+
+O chamado clássico: "funcionava ontem, hoje rejeita". Na aba **Comparar XMLs** você envia (ou cola) o XML que funcionava, o XML com problema e, se tiver, o retorno da rejeição. A ferramenta mostra só o que mudou, em ordem de importância:
+
+1. diferenças que **podem estar relacionadas** à rejeição (ex.: cStat 778 → o NCM do item 2 mudou);
+2. **provavelmente relevantes**: campos fiscais, totais, impostos, códigos de serviço, regime, município;
+3. **neutras**: textos, descrições, endereços;
+4. **provavelmente irrelevantes**: número, chave, data/hora, protocolo e assinatura, que mudam a cada emissão.
+
+A relação com a rejeição é uma **heurística** (código e mensagem do retorno), mostrada como "pode estar relacionada", nunca como certeza. Uma NF-e autorizada (`nfeProc`) pode ser comparada com a NF-e reenviada (`NFe`), e uma NFS-e autorizada com a DPS enviada: o comparador alinha os dois pelo documento em comum.
+
+Para testar sem arquivos próprios, ative **"Usar o exemplo fictício"** na aba (os arquivos ficam em `amostras/comparador/`). Pelo código:
+
+```python
+from auditor_fiscal.comparador import comparar, para_markdown
+
+resultado = comparar(open("antes.xml", "rb").read(), open("depois.xml", "rb").read(),
+                     open("retorno.xml", "rb").read())  # o retorno é opcional
+print(para_markdown(resultado))
+```
+
+O relatório contém dados dos XMLs comparados: para compartilhar num chamado ou post, anonimize antes.
 
 ##  Como usar (linha de comando)
 
@@ -114,6 +138,9 @@ auditor-fiscal/
 ├── auditor_fiscal/
 │   ├── cli.py           # linha de comando (argparse)
 │   ├── documentos.py    # CNPJ (numérico e alfanumérico), CPF e chave de acesso
+│   ├── comparador.py    # comparador de dois XMLs com classificação das diferenças
+│   ├── campos.py        # dicionário de campos: caminho de cada dado por layout e nome amigável
+│   ├── entrada.py       # carrega documento/retorno de bytes ou texto, com limites de tamanho
 │   ├── retornos.py      # leitura de retornos da SEFAZ, ABRASF e NFS-e Nacional
 │   ├── reforma.py       # validações de IBS/CBS da Reforma Tributária
 │   ├── cstat.py         # tabela de cStat da SEFAZ com sugestões de correção
@@ -122,7 +149,7 @@ auditor-fiscal/
 │   ├── json_api.py      # payloads JSON de APIs de emissão
 │   ├── relatorio.py     # varredura da pasta e geração do CSV
 │   └── modelos.py       # estrutura do resultado
-├── amostras/            # 20 arquivos FICTÍCIOS (válidos e com erros propositais)
+├── amostras/            # 20 arquivos FICTÍCIOS + par de exemplo do comparador em amostras/comparador/ (válidos e com erros propositais)
 ├── tests/               # testes com pytest
 └── .github/workflows/   # CI
 ```
@@ -150,6 +177,7 @@ Esta ferramenta faz uma **triagem**. Ela não substitui a validação contra os 
 - [x] App web com upload de arquivos e sugestões de correção
 - [x] Validações de IBS/CBS da Reforma Tributária (NF-e, NFC-e e NFS-e Nacional)
 - [x] Leitura de retornos da SEFAZ, ABRASF e NFS-e Nacional, inclusive embutidos em SOAP/JSON
+- [x] Comparador de XMLs com classificação das diferenças e cruzamento com o retorno
 - [ ] Agrupar um lote de retornos por código de erro (causa raiz)
 - [ ] Validar CST × cClassTrib contra a tabela oficial (Informe Técnico 2025.002)
 - [ ] Gráfico com os erros mais frequentes do lote
